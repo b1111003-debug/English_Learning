@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>多益 800 英文單字測驗</title>
+<style>
+    body {
+        background: #f4f6fa;
+        font-family: Arial, Helvetica, sans-serif;
+        margin: 0;
+        padding: 20px;
+        display: flex;
+        justify-content: center;
+    }
+    .container {
+        max-width: 800px;
+        width: 100%;
+        background: #fff;
+        padding: 25px;
+        border-radius: 12px;
+        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    h1 {
+        text-align: center;
+    }
+    .tabs {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+        justify-content: center;
+    }
+    .tab {
+        padding: 10px 15px;
+        background: #e0e6f1;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+    .tab:hover {
+        background: #d2daeb;
+    }
+    .tab.active {
+        background: #3b6ed8;
+        color: white;
+    }
+    .question-block {
+        margin-bottom: 20px;
+        padding: 15px;
+        background: #f7f9ff;
+        border-radius: 10px;
+        border: 1px solid #dce3f4;
+    }
+    button {
+        padding: 8px 15px;
+        background: #3b6ed8;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+    button:hover {
+        background: #325fbe;
+    }
+    .result {
+        margin-top: 10px;
+        font-weight: bold;
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>多益 800 英文單字測驗</h1>
+
+    <!-- Tabs -->
+    <div class="tabs">
+        <div class="tab active" onclick="showSection('mc')">單選題</div>
+        <div class="tab" onclick="showSection('multi')">多選題</div>
+        <div class="tab" onclick="showSection('tf')">是非題</div>
+        <div class="tab" onclick="showSection('fill')">填空題</div>
+    </div>
+
+    <!-- 單選題 -->
+    <div id="mc" class="section">
+        <h2>單選題</h2>
+        <div id="mc-questions"></div>
+    </div>
+
+    <!-- 多選題 -->
+    <div id="multi" class="section" style="display:none;">
+        <h2>多選題</h2>
+        <div id="multi-questions"></div>
+        <button onclick="checkMulti()">提交</button>
+        <div id="multi-result"></div>
+    </div>
+
+    <!-- 是非題 -->
+    <div id="tf" class="section" style="display:none;">
+        <h2>是非題</h2>
+        <div id="tf-questions"></div>
+    </div>
+
+    <!-- 填空題 -->
+    <div id="fill" class="section" style="display:none;">
+        <h2>填空題</h2>
+        <div id="fill-questions"></div>
+        <button onclick="checkFill()">提交</button>
+        <div id="fill-result"></div>
+    </div>
+
+</div>
+
+<script>
+// -------------------------------
+// 題庫資料（多益 800 常見字）
+// -------------------------------
+
+// 單選題
+const mcQuestions = [
+    { q: "The manager will ______ the proposal tomorrow.", options: ["inspect", "approve", "retire", "regret"], a: 1 },
+    { q: "Employees must ______ the company rules.", options: ["adhere to", "predict", "confirm", "derive"], a: 0 },
+    { q: "Our company aims to ______ customer satisfaction.", options: ["enhance", "proceed", "imply", "withhold"], a: 0 },
+    { q: "The shipment was delayed due to ______ weather.", options: ["severe", "minor", "polite", "formal"], a: 0 },
+    { q: "We need to ______ new staff next month.", options: ["recruit", "explore", "calculate", "prevent"], a: 0 }
+];
+
+// 多選題
+const multiQuestions = [
+    { 
+        q: "Which words mean 'increase'?",
+        options: ["boost", "enhance", "reduce", "decline"],
+        a: [0,1]
+    },
+    {
+        q: "Which words mean 'check'?",
+        options: ["inspect", "confirm", "ignore", "expand"],
+        a: [0,1]
+    },
+    {
+        q: "Which words relate to 'hiring'?",
+        options: ["recruit", "dismiss", "employ", "ban"],
+        a: [0,2]
+    }
+];
+
+// 是非題
+const tfQuestions = [
+    { q: "“allocate” 的意思是 “分配”。", a: true },
+    { q: "“mandatory” 的意思是 “可選的”。", a: false },
+    { q: "“revise” 的意思是 “修訂”。", a: true },
+    { q: "“decline” 的意思是 “增加”。", a: false },
+    { q: "“promptly” 的意思是 “立即”。", a: true }
+];
+
+// 填空題
+const fillQuestions = [
+    { q: "The company will ______ new policies next year.", a: "implement" },
+    { q: "Please ______ your reservation before Friday.", a: "confirm" },
+    { q: "We must ______ costs to stay competitive.", a: "reduce" },
+    { q: "She was ______ for the outstanding performance.", a: "promoted" },
+    { q: "The report needs to be ______ by tomorrow.", a: "completed" }
+];
+
+// -------------------------------
+// UI Functions
+// -------------------------------
+
+function showSection(id) {
+    document.querySelectorAll(".section").forEach(sec => sec.style.display = "none");
+    document.getElementById(id).style.display = "block";
+
+    document.querySelectorAll(".tab").forEach(tab => tab.classList.remove("active"));
+    event.target.classList.add("active");
+}
+
+// Shuffle 選項
+function shuffle(arr) {
+    return arr.sort(() => Math.random() - 0.5);
+}
+
+// -------------------------------
+// 單選題生成
+// -------------------------------
+function loadMC() {
+    const box = document.getElementById("mc-questions");
+    mcQuestions.forEach((q, idx) => {
+        let options = shuffle([...q.options]);
+        let html = `<div class='question-block'>
+            <p>${idx+1}. ${q.q}</p>`;
+        options.forEach(opt => {
+            html += `<label><input type="radio" name="mc${idx}" value="${opt}"> ${opt}</label><br>`;
+        });
+        html += `<button onclick="checkMC(${idx})">確認</button>
+                 <div id="mc-result${idx}" class="result"></div>
+                 </div>`;
+        box.innerHTML += html;
+    });
+}
+
+function checkMC(i) {
+    const selected = document.querySelector(`input[name="mc${i}"]:checked`);
+    if(!selected) return;
+    const correct = mcQuestions[i].options[mcQuestions[i].a];
+    document.getElementById(`mc-result${i}`).innerHTML =
+        selected.value === correct ? "✔ 正確" : "✘ 錯誤";
+}
+
+// -------------------------------
+// 多選題生成
+// -------------------------------
+function loadMulti() {
+    const box = document.getElementById("multi-questions");
+    multiQuestions.forEach((q, idx) => {
+        let options = shuffle([...q.options]);
+        let html = `<div class='question-block'>
+            <p>${idx+1}. ${q.q}</p>`;
+        options.forEach(opt => {
+            html += `<label><input type="checkbox" name="multi${idx}" value="${opt}"> ${opt}</label><br>`;
+        });
+        html += `</div>`;
+        box.innerHTML += html;
+    });
+}
+
+function checkMulti() {
+    let score = 0;
+    multiQuestions.forEach((q, idx) => {
+        const selected = [...document.querySelectorAll(`input[name="multi${idx}"]:checked`)]
+                        .map(i => i.value);
+        const correct = q.a.map(i => q.options[i]);
+        if (JSON.stringify(selected.sort()) === JSON.stringify(correct.sort())) score++;
+    });
+    document.getElementById("multi-result").innerHTML = `得分：${score} / ${multiQuestions.length}`;
+}
+
+// -------------------------------
+// 是非題
+// -------------------------------
+function loadTF() {
+    const box = document.getElementById("tf-questions");
+    tfQuestions.forEach((q, idx) => {
+        let html = `<div class='question-block'>
+            <p>${idx+1}. ${q.q}</p>
+            <button onclick="checkTF(${idx}, true)">是</button>
+            <button onclick="checkTF(${idx}, false)">否</button>
+            <div id="tf-result${idx}" class="result"></div>
+        </div>`;
+        box.innerHTML += html;
+    });
+}
+
+function checkTF(i, val) {
+    document.getElementById(`tf-result${i}`).innerHTML =
+        tfQuestions[i].a === val ? "✔ 正確" : "✘ 錯誤";
+}
+
+// -------------------------------
+// 填空題
+// -------------------------------
+function loadFill() {
+    const box = document.getElementById("fill-questions");
+    fillQuestions.forEach((q, idx) => {
+        let html = `<div class='question-block'>
+            <p>${idx+1}. ${q.q.replace("______", "_____")}</p>
+            <input id="fill${idx}" type="text">
+        </div>`;
+        box.innerHTML += html;
+    });
+}
+
+function checkFill() {
+    let score = 0;
+    fillQuestions.forEach((q, idx) => {
+        const val = document.getElementById(`fill${idx}`).value.trim().toLowerCase();
+        if (val === q.a.toLowerCase()) score++;
+    });
+    document.getElementById("fill-result").innerHTML = `得分：${score} / ${fillQuestions.length}`;
+}
+
+// 初始化
+loadMC();
+loadMulti();
+loadTF();
+loadFill();
+</script>
+
+</body>
+</html>
